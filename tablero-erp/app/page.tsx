@@ -1,21 +1,21 @@
-import type { Producto } from "../lib/producto";
 import BuscadorProductos from "../components/BuscadorProductos";
-
-async function getProductos(): Promise<Producto[]> {
-  const res = await fetch("http://127.0.0.1:8000/productos", { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error("No se pudo cargar los productos");
-  }
-  return res.json();
-}
+import VentasPorSucursal from "../components/VentasPorSucursal";
+import type { Producto } from "../lib/producto";
+import type { Venta } from "../lib/venta";
 
 export default async function Home() {
-  const productos = await getProductos();
+  const [resProductos, resVentas] = await Promise.all([
+    fetch("http://127.0.0.1:8000/productos", { cache: "no-store" }),
+    fetch("http://127.0.0.1:8000/ventas", { cache: "no-store" }),
+  ]);
+  const productos: Producto[] = await resProductos.json();
+  const ventas: Venta[] = await resVentas.json();
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold mb-4">Tablero ERP — Productos</h1>
+    <main>
+      <h1>Tablero ERP — Productos</h1>
       <BuscadorProductos productos={productos} />
+      <VentasPorSucursal ventas={ventas} />
     </main>
   );
 }

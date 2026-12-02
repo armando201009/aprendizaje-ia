@@ -91,3 +91,51 @@ def test_eliminar_producto():
 def test_login_contrasena_mal_da_401():
     r = client.post("/login", data={"username": "admin", "password": "mala"})
     assert r.status_code == 401
+
+
+def crear_producto_prueba():
+    r = client.post(
+        "/productos",
+        json={"nombre": "Varilla prueba", "precio": 100, "existencia": 10},
+        headers={"Authorization": f"Bearer {token()}"},
+    )
+    assert r.status_code == 201
+    return r.json()
+
+
+def test_crear_venta_descuenta_existencia():
+    producto = crear_producto_prueba()
+    r = client.post(
+        "/ventas",
+        json={"producto_id": producto["id"], "sucursal": "Matriz-Ventas", "cantidad": 3},
+        headers={"Authorization": f"Bearer {token()}"},
+    )
+    assert r.status_code == 201
+    venta = r.json()
+    assert venta["total"] == 300
+    assert venta["sucursal"] == "Matriz-Ventas"
+    assert venta["producto_nombre"] == "Varilla prueba"
+    r2 = client.get(f"/productos/{producto['id']}")
+    assert r2.json()["existencia"] == 7
+
+
+def test_crear_venta_sin_existencia_da_400():
+    producto = crear_producto_prueba()
+    r = client.post(
+        "/ventas",
+        json={"producto_id": producto["id"], "sucursal": "Matriz-Ventas", "cantidad": 9999},
+        headers={"Authorization": f"Bearer {token()}"},
+    )
+    assert r.status_code == 400
+    assert r.json()["detail"] == "Existencia insuficiente"
+
+
+def test_listar_ventas_filtra_por_sucursal():
+    producto = crear_producto_prueba()
+    headers = {"Authorization": f"Bearer {token()}"}
+    client.post("/ventas", json={"producto_id": producto["id"], "sucursal": "Matriz-Ventas", "cantidad": 1}, headers=headers)
+    client.post("/ventas", json={"producto_id": producto["id"], "sucursal": "Matriz-Administrativo", "cantidad": 1}, headers=headers)
+    r = client.get("/ventas?sucursal=Matriz-Ventas")
+    assert r.status_code == 200
+    assert len(r.json()) >= 1
+    assert all(v["sucursal"] == "Matriz-Ventas" for v in r.json())

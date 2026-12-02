@@ -1,9 +1,10 @@
+from datetime import datetime
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import engine, get_db
-from models import Base, Producto
+from models import Base, Producto, Venta
 from auth import USUARIO_DEMO, verificar_password, crear_token_acceso, obtener_usuario_actual
 
 Base.metadata.create_all(bind=engine)
@@ -17,6 +18,21 @@ class ProductoCrear(BaseModel):
 
 class ProductoRespuesta(ProductoCrear):
     id: int
+
+class VentaCrear(BaseModel):
+    producto_id: int
+    sucursal: str
+    cantidad: int
+
+class VentaRespuesta(BaseModel):
+    id: int
+    producto_id: int
+    producto_nombre: str
+    sucursal: str
+    cantidad: int
+    precio_unitario: float
+    total: float
+    fecha: datetime
 
 @app.get("/")
 def root():
@@ -72,3 +88,54 @@ def crear_producto(datos: ProductoCrear, db: Session = Depends(get_db), usuario:
     db.commit()
     db.refresh(nuevo)
     return nuevo
+
+@app.post("/ventas", status_code=201, response_model=VentaRespuesta)
+def crear_venta(datos: VentaCrear, db: Session = Depends(get_db), usuario: str = Depends(obtener_usuario_actual)):
+    producto = db.query(Producto).filter(Producto.id == datos.producto_id).first()
+    if producto is None:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    if datos.cantidad <= 0:
+        raise HTTPException(status_code=400, detail="La cantidad debe ser mayor a 0")
+    if producto.existencia < datos.cantidad:
+        raise HTTPException(status_code=400, detail="Existencia insuficiente")
+    nueva = Venta(
+        producto_id=producto.id,
+        sucursal=datos.sucursal,
+        cantidad=datos.cantidad,
+        precio_unitario=producto.precio,
+        total=producto.precio * datos.cantidad,
+    )
+    producto.existencia -= datos.cantidad
+    db.add(nueva)
+    db.commit()
+    db.refresh(nueva)
+    return VentaRespuesta(
+        id=nueva.id,
+        producto_id=nueva.producto_id,
+        producto_nombre=producto.nombre,
+        sucursal=nueva.sucursal,
+        cantidad=nueva.cantidad,
+        precio_unitario=nueva.precio_unitario,
+        total=nueva.total,
+        fecha=nueva.fecha,
+    )
+
+@app.get("/ventas", response_model=list[VentaRespuesta])
+def listar_ventas(sucursal: str | None = None, db: Session = Depends(get_db)):
+    consulta = db.query(Venta, Producto.nombre).join(Producto, Venta.producto_id == Producto.id)
+    if sucursal:
+        consulta = consulta.filter(Venta.sucursal == sucursal)
+    filas = consulta.order_by(Venta.id.desc()).all()
+    return [
+        VentaRespuesta(
+            id=v.id,
+            producto_id=v.producto_id,
+            producto_nombre=nombre,
+            sucursal=v.sucursal,
+            cantidad=v.cantidad,
+            precio_unitario=v.precio_unitario,
+            total=v.total,
+            fecha=v.fecha,
+        )
+        for v, nombre in filas
+    ]
