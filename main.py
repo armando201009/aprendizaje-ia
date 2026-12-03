@@ -1,5 +1,6 @@
 from datetime import datetime
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -10,6 +11,14 @@ from auth import USUARIO_DEMO, verificar_password, crear_token_acceso, obtener_u
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="ERP Satélite API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class ProductoCrear(BaseModel):
     nombre: str

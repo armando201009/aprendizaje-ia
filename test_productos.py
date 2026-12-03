@@ -139,3 +139,20 @@ def test_listar_ventas_filtra_por_sucursal():
     assert r.status_code == 200
     assert len(r.json()) >= 1
     assert all(v["sucursal"] == "Matriz-Ventas" for v in r.json())
+
+
+def test_crear_venta_sin_token_da_401():
+    r = client.post(
+        "/ventas",
+        json={"producto_id": 1, "sucursal": "Matriz-Ventas", "cantidad": 1},
+    )
+    assert r.status_code == 401
+
+
+def test_crear_venta_con_token_invalido_da_401():
+    r = client.post(
+        "/ventas",
+        json={"producto_id": 1, "sucursal": "Matriz-Ventas", "cantidad": 1},
+        headers={"Authorization": "Bearer token-falso"},
+    )
+    assert r.status_code == 401
