@@ -52,6 +52,17 @@ def ventas_por_sucursal(sucursal: str = "") -> str:
 
 
 @mcp.tool()
+def leer_notas() -> str:
+    """Lee las notas registradas en notas_agente.txt."""
+    try:
+        with open("notas_agente.txt", encoding="utf-8") as f:
+            contenido = f.read().strip()
+    except FileNotFoundError:
+        return "Sin notas registradas."
+    return contenido or "Sin notas registradas."
+
+
+@mcp.tool()
 def registrar_nota(texto: str) -> str:
     """Registra una nota en el archivo local notas_agente.txt.
     Es una herramienta de ESCRITURA: modifica un archivo."""

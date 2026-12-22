@@ -10,7 +10,7 @@ from agente_mcp import requiere_autorizacion
 
 @pytest.mark.parametrize(
     "nombre",
-    ["consultar_existencias", "productos_por_agotarse", "ventas_por_sucursal"],
+    ["consultar_existencias", "productos_por_agotarse", "ventas_por_sucursal", "leer_notas"],
 )
 def test_lectura_no_pide_autorizacion(nombre):
     assert requiere_autorizacion(nombre) is False
