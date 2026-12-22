@@ -9,6 +9,12 @@ from mcp.client.stdio import stdio_client
 
 MODELO = "gemini-3.5-flash-lite"
 
+HERRAMIENTAS_LECTURA = {
+    "consultar_existencias",
+    "productos_por_agotarse",
+    "ventas_por_sucursal",
+}
+
 
 def cargar_env(ruta=".env"):
     if not os.path.exists(ruta):
@@ -71,12 +77,28 @@ async def main():
                     contenidos.append(respuesta.candidates[0].content)
                     for llamada in llamadas:
                         print(f"  [MCP] {llamada.name}({dict(llamada.args or {})})")
-                        resultado = await sesion.call_tool(
-                            llamada.name, dict(llamada.args or {})
-                        )
-                        texto = "\n".join(
-                            b.text for b in resultado.content if hasattr(b, "text")
-                        )
+                        if llamada.name in HERRAMIENTAS_LECTURA:
+                            autorizado = True
+                        else:
+                            confirmacion = input(
+                                "  ⚠️ Herramienta de ESCRITURA. "
+                                "Escribe AUTORIZO para ejecutarla, "
+                                "o Enter para cancelar: "
+                            ).strip().lower()
+                            autorizado = confirmacion == "autorizo"
+                        if autorizado:
+                            resultado = await sesion.call_tool(
+                                llamada.name, dict(llamada.args or {})
+                            )
+                            texto = "\n".join(
+                                b.text for b in resultado.content if hasattr(b, "text")
+                            )
+                        else:
+                            print("  ✋ Cancelado por el usuario. No se ejecutó.")
+                            texto = (
+                                "El usuario NO autorizó ejecutar "
+                                f"{llamada.name}. No se hizo ningún cambio."
+                            )
                         contenidos.append(
                             types.Content(
                                 role="user",

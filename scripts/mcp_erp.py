@@ -51,5 +51,14 @@ def ventas_por_sucursal(sucursal: str = "") -> str:
     return f"Total: ${total:.2f}\n{detalle}"
 
 
+@mcp.tool()
+def registrar_nota(texto: str) -> str:
+    """Registra una nota en el archivo local notas_agente.txt.
+    Es una herramienta de ESCRITURA: modifica un archivo."""
+    with open("notas_agente.txt", "a", encoding="utf-8") as f:
+        f.write(texto.strip() + "\n")
+    return f"Nota registrada: {texto.strip()}"
+
+
 if __name__ == "__main__":
     mcp.run()
