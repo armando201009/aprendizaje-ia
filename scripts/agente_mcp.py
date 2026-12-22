@@ -16,6 +16,12 @@ HERRAMIENTAS_LECTURA = {
 }
 
 
+def requiere_autorizacion(nombre: str) -> bool:
+    """True si la herramienta es de escritura o desconocida.
+    Fail-closed: lo que no está en la lista blanca pide AUTORIZO."""
+    return nombre not in HERRAMIENTAS_LECTURA
+
+
 def cargar_env(ruta=".env"):
     if not os.path.exists(ruta):
         return
@@ -77,7 +83,7 @@ async def main():
                     contenidos.append(respuesta.candidates[0].content)
                     for llamada in llamadas:
                         print(f"  [MCP] {llamada.name}({dict(llamada.args or {})})")
-                        if llamada.name in HERRAMIENTAS_LECTURA:
+                        if not requiere_autorizacion(llamada.name):
                             autorizado = True
                         else:
                             confirmacion = input(
