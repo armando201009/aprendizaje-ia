@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Numeric, ForeignKey, DateTime, Boolean
 from sqlalchemy.orm import declarative_base
 from datetime import datetime
 
@@ -20,3 +20,15 @@ class Venta(Base):
     precio_unitario = Column(Numeric(10, 2), nullable=False)
     total = Column(Numeric(10, 2), nullable=False)
     fecha = Column(DateTime, default=datetime.utcnow)
+
+
+class Cliente(Base):
+    __tablename__ = "clientes"
+    id = Column(Integer, primary_key=True)
+    nombre = Column(String(150), nullable=False)
+    rfc = Column(String(13), unique=True, nullable=True)
+    email = Column(String(150), nullable=True)
+    telefono = Column(String(20), nullable=True)
+    limite_credito = Column(Numeric(12, 2), default=0)
+    activo = Column(Boolean, default=True)
+

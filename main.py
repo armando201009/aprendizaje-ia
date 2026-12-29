@@ -5,10 +5,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import engine, get_db
-from models import Base, Producto, Venta
+from models import Producto, Venta, Cliente
 from auth import USUARIO_DEMO, verificar_password, crear_token_acceso, obtener_usuario_actual
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="ERP Satélite API")
 
@@ -42,6 +40,17 @@ class VentaRespuesta(BaseModel):
     precio_unitario: float
     total: float
     fecha: datetime
+
+class ClienteCrear(BaseModel):
+    nombre: str
+    rfc: str | None = None
+    email: str | None = None
+    telefono: str | None = None
+    limite_credito: float = 0
+
+class ClienteRespuesta(ClienteCrear):
+    id: int
+    activo: bool
 
 @app.get("/")
 def root():
@@ -148,3 +157,22 @@ def listar_ventas(sucursal: str | None = None, db: Session = Depends(get_db)):
         )
         for v, nombre in filas
     ]
+
+
+@app.get("/clientes", response_model=list[ClienteRespuesta])
+def listar_clientes(db: Session = Depends(get_db)):
+    return db.query(Cliente).all()
+
+
+@app.post("/clientes", status_code=201, response_model=ClienteRespuesta)
+def crear_cliente(datos: ClienteCrear, db: Session = Depends(get_db), usuario: str = Depends(obtener_usuario_actual)):
+    if datos.rfc:
+        existe = db.query(Cliente).filter(Cliente.rfc == datos.rfc).first()
+        if existe:
+            raise HTTPException(status_code=400, detail="Ya existe un cliente con ese RFC")
+    nuevo = Cliente(**datos.model_dump())
+    db.add(nuevo)
+    db.commit()
+    db.refresh(nuevo)
+    return nuevo
+
