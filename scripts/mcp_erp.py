@@ -1,3 +1,4 @@
+import csv
 import json
 import urllib.request
 
@@ -69,6 +70,24 @@ def registrar_nota(texto: str) -> str:
     with open("notas_agente.txt", "a", encoding="utf-8") as f:
         f.write(texto.strip() + "\n")
     return f"Nota registrada: {texto.strip()}"
+
+
+@mcp.tool()
+def generar_reporte(sucursal: str = "") -> str:
+    """Genera el archivo reporte_ventas.csv con las ventas del ERP,
+    con filtro opcional por sucursal (ej. 'Matriz-Ventas').
+    Es una herramienta de ESCRITURA: crea un archivo."""
+    ventas = _get("/ventas")
+    if sucursal:
+        ventas = [v for v in ventas if v.get("sucursal", "").lower() == sucursal.lower()]
+    total = sum(v.get("total", 0) for v in ventas)
+    with open("reporte_ventas.csv", "w", newline="", encoding="utf-8-sig") as f:
+        escritor = csv.writer(f)
+        escritor.writerow(["sucursal", "total"])
+        for v in ventas:
+            escritor.writerow([v.get("sucursal", "?"), f"{v.get('total', 0):.2f}"])
+        escritor.writerow(["TOTAL", f"{total:.2f}"])
+    return f"Reporte generado: reporte_ventas.csv ({len(ventas)} ventas, total ${total:.2f})"
 
 
 if __name__ == "__main__":

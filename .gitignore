@@ -12,3 +12,5 @@ wheels/
 # Secrets
 .env
 notas_agente.txt
+
+reporte_ventas.csv

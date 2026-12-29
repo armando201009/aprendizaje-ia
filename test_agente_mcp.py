@@ -27,3 +27,7 @@ def test_lectura_no_pide_autorizacion(nombre):
 )
 def test_escritura_y_desconocidas_piden_autorizacion(nombre):
     assert requiere_autorizacion(nombre) is True
+
+
+def test_generar_reporte_requiere_autorizacion():
+    assert requiere_autorizacion("generar_reporte") is True
